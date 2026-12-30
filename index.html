@@ -28,7 +28,7 @@ dialog input,dialog select{display:block;width:260px;margin:6px 0}[hidden]{displ
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const KEY='ใส่_PUBLISHABLE_KEY_ที่นี่';
-const db=supabase.createClient('https://cltsfavtxfsusazdqzdn.supabase.co',KEY);
+const db=supabase.createClient('https://cltsfavtxfsusazdqzdn.supabase.co',KEY);const KEY='sb_publishable_sVACtOdMN6y9VkF8W-27_w_aWZSwYkh';
 const $=id=>document.getElementById(id),S=['NORMAL','FARMING','PAUSED','CHECK_REQUIRED'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const day=()=>new Date(Date.now()+4*36e5).toISOString().slice(0,10); // UTC+7 ลบ 3 ชม.
