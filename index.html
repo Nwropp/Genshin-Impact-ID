@@ -1,0 +1,74 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Genshin Impact ID</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}body{margin:0 auto;max-width:1100px;padding:16px;font:15px Anuphan,sans-serif;background:#0e1438;color:#fff}
+input,select,button{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid #3b4a8c;background:#182154;color:#fff}
+button{cursor:pointer}.p{background:#2f7df6;border-color:#5fd4ff}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.cards div{background:#1b2766;border:1px solid #3b4a8c;border-radius:16px;padding:14px}b{display:block;font-size:28px;color:#8fe3ff}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:10px;text-align:left;border-bottom:1px solid #2b376f}
+input[type=checkbox]{width:22px;height:22px}dialog{background:#141c4c;color:#fff;border:1px solid #5fd4ff;border-radius:16px}
+dialog input,dialog select{display:block;width:260px;margin:6px 0}[hidden]{display:none!important}
+</style>
+<h2>Genshin Impact ID</h2>
+<form id="auth" class="row"><input id="em" type="email" placeholder="อีเมล" required><input id="pw" type="password" placeholder="รหัสผ่านเว็บ">
+<button class="p">เข้าสู่ระบบ</button><button type="button" id="reg">สมัคร</button><button type="button" id="forgot">ลืมรหัสผ่าน</button></form>
+<main id="app" hidden>
+<div class="cards" id="cards"></div>
+<div class="row"><input id="q" placeholder="ค้นหาชื่อ / UID"><select id="fs"><option value="">ทุกสถานะ</option></select>
+<select id="so"><option value="nickname">เรียงตามชื่อ</option><option value="primogems">เจมมากสุด</option><option value="adventure_rank">AR สูงสุด</option></select>
+<button class="p" id="add">+ เพิ่ม ID</button><button id="hist">ประวัติ</button><button id="csv">Export CSV</button><button id="hook">ตั้ง Discord</button><button id="out">ออกจากระบบ</button></div>
+<div class="wrap"><table id="tb"></table></div><div class="wrap" id="log"></div></main>
+<dialog id="dlg"><form method="dialog" id="f">
+<input name="nickname" placeholder="ชื่อย่อ" required><input name="uid" placeholder="UID" pattern="\d{9,10}" required><input name="email" type="email" placeholder="อีเมลที่ผูก">
+<input name="primogems" type="number" min="0" placeholder="Primogems" required><input name="adventure_rank" type="number" min="1" max="60" placeholder="AR" required>
+<select name="status"></select><button class="p">บันทึกข้อมูล</button> <button type="button" onclick="dlg.close()">ยกเลิก</button></form></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const KEY='ใส่_PUBLISHABLE_KEY_ที่นี่';
+const db=supabase.createClient('https://cltsfavtxfsusazdqzdn.supabase.co',KEY);
+const $=id=>document.getElementById(id),S=['NORMAL','FARMING','PAUSED','CHECK_REQUIRED'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const day=()=>new Date(Date.now()+4*36e5).toISOString().slice(0,10); // UTC+7 ลบ 3 ชม.
+const th=t=>new Date(t).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'});
+let acc=[],done={},edit=null,shown=day();
+S.forEach(s=>{$('fs').add(new Option(s));$('f').status.add(new Option(s))});
+const ok=r=>{if(r.error){alert(r.error.message);throw r.error}return r.data};
+async function load(){shown=day();
+ acc=ok(await db.from('accounts').select('*'));
+ done={};ok(await db.from('daily_commissions').select('*').eq('daily_date',shown)).forEach(d=>done[d.account_id]=d.completed);draw()}
+function draw(){
+ const act=acc.filter(a=>a.status!=='PAUSED'),n=act.filter(a=>done[a.id]).length,sum=acc.reduce((s,a)=>s+a.primogems,0);
+ $('cards').innerHTML=[['Primogems รวม (≈'+Math.floor(sum/160)+' โรล)',sum.toLocaleString()],['บัญชีทั้งหมด',acc.length],['ทำรายวันแล้ว',`${n}/${act.length} (${act.length?Math.round(n*100/act.length):0}%)`],['ยังไม่ทำ',act.length-n]].map(c=>`<div>${c[0]}<b>${c[1]}</b></div>`).join('');
+ const q=$('q').value.toLowerCase(),k=$('so').value;
+ const list=acc.filter(a=>(a.nickname+a.uid).toLowerCase().includes(q)&&(!$('fs').value||a.status===$('fs').value)).sort((a,b)=>k==='nickname'?a[k].localeCompare(b[k]):b[k]-a[k]);
+ $('tb').innerHTML='<tr><th>รายวัน<th>ชื่อย่อ<th>UID<th>AR<th>Primogems<th>สถานะ<th>อัปเดต<th></tr>'+list.map(a=>`<tr><td>${a.status==='PAUSED'?'-':`<input type="checkbox" aria-label="ทำรายวันแล้ว" data-c="${a.id}" ${done[a.id]?'checked':''}>`}<td>${esc(a.nickname)}<td>${esc(a.uid)}<td>${a.adventure_rank}<td>${a.primogems.toLocaleString()}<td>${a.status}<td>${th(a.updated_at)}<td><button data-e="${a.id}">แก้ไข</button> <button data-d="${a.id}">ลบ</button>`).join('')+(list.length?'':'<tr><td colspan="8">ไม่มีบัญชีที่แสดง กด + เพิ่ม ID เพื่อเริ่ม')}
+$('q').oninput=$('fs').onchange=$('so').onchange=draw;
+$('tb').onchange=async e=>{const id=e.target.dataset.c;if(!id)return;const c=e.target.checked;
+ if(day()!==shown){await load();return alert('ขึ้นวันใหม่แล้ว กรุณาติ๊กอีกครั้ง')}
+ ok(await db.from('daily_commissions').upsert({account_id:id,daily_date:shown,completed:c,completed_at:c?new Date().toISOString():null,updated_at:new Date().toISOString()},{onConflict:'account_id,daily_date'}));done[id]=c;draw()};
+function open_(a){edit=a?.id;$('f').reset();if(a)for(const el of $('f').elements)if(el.name)el.value=a[el.name]??'';$('dlg').showModal()}
+$('add').onclick=()=>open_();
+$('tb').onclick=async e=>{const{e:ed,d}=e.target.dataset;if(ed)open_(acc.find(a=>a.id===ed));
+ if(d&&confirm('ลบบัญชีนี้และประวัติทั้งหมด?')){ok(await db.from('accounts').delete().eq('id',d));load()}};
+$('f').onsubmit=async()=>{const v=Object.fromEntries(new FormData($('f')));
+ ok(await(edit?db.from('accounts').update(v).eq('id',edit):db.from('accounts').insert(v)));load()};
+$('hist').onclick=async()=>{const get=async t=>ok(await db.from(t).select('*,accounts(nickname)').order('created_at',{ascending:false}).limit(100));
+ const rows=[...(await get('primogem_history')).map(h=>[h.created_at,h,`เจม ${h.previous_amount} → ${h.new_amount} (${h.difference>0?'+':''}${h.difference})`]),
+ ...(await get('level_history')).map(h=>[h.created_at,h,`AR ${h.previous_level} → ${h.new_level}`]),
+ ...(await get('daily_commissions')).map(h=>[h.updated_at,h,`รายวัน ${h.daily_date}: ${h.completed?'ทำแล้ว':'ยกเลิก'}`])].sort((a,b)=>b[0].localeCompare(a[0]));
+ $('log').innerHTML='<h3>ประวัติล่าสุด</h3><table>'+rows.map(([t,h,x])=>`<tr><td>${th(t)}<td>${esc(h.accounts?.nickname)}<td>${x}`).join('')+'</table>'};
+$('csv').onclick=()=>{const k=['nickname','uid','email','adventure_rank','primogems','status'],c=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+ const l=document.createElement('a');l.href=URL.createObjectURL(new Blob(['\ufeff'+[k,...acc.map(a=>k.map(x=>a[x]))].map(r=>r.map(c).join(',')).join('\n')]));l.download='accounts.csv';l.click()};
+$('hook').onclick=async()=>{const u=prompt('Discord Webhook URL');if(u){ok(await db.from('settings').upsert({discord_webhook:u}));alert('บันทึกแล้ว')}};
+const cred=()=>({email:$('em').value,password:$('pw').value});
+$('auth').onsubmit=async e=>{e.preventDefault();ok(await db.auth.signInWithPassword(cred()))};
+$('reg').onclick=async()=>{ok(await db.auth.signUp(cred()));alert('สมัครแล้ว ตรวจอีเมลเพื่อยืนยัน')};
+$('forgot').onclick=async()=>{ok(await db.auth.resetPasswordForEmail($('em').value,{redirectTo:location.href.split('#')[0]}));alert('ส่งลิงก์แล้ว')};
+$('out').onclick=()=>db.auth.signOut();
+db.auth.onAuthStateChange((ev,s)=>setTimeout(async()=>{
+ if(ev==='PASSWORD_RECOVERY'){const p=prompt('รหัสผ่านใหม่');if(p)ok(await db.auth.updateUser({password:p}))}
+ $('auth').hidden=!!s;$('app').hidden=!s;if(s)load();else{acc=[];$('tb').innerHTML=$('log').innerHTML=''}}));
+</script></html>
